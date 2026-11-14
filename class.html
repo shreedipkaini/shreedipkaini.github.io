@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Timetable WiSe 2026/27</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: title + status chips -> tutorial pickers -> Mon-Fri grid 08:00-18:00 -> every session as a table -> notes */
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #151a22;
+  --muted: #576170;
+  --line: #dbe0e8;
+  --accent: #1d5cc4;
+  --qh: #0b7a72;   --qh-bg: #dff3f0;
+  --qmbp: #4a4fc4; --qmbp-bg: #e9e9fb;
+  --qm2: #a4570a;  --qm2-bg: #fbefdf;
+  --clash: #c1262f; --clash-bg: #fde6e8;
+  --ok: #2a7a3c;   --ok-bg: #e4f3e8;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ppm: 1.25; /* grid pixels per minute */
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116; --surface: #161b22; --ink: #e6e9ef; --muted: #9aa3b1; --line: #2a313c; --accent: #7fa8ff;
+    --qh: #4fd0c3;   --qh-bg: #11302d;
+    --qmbp: #a7a9ff; --qmbp-bg: #232449;
+    --qm2: #efb15c;  --qm2-bg: #392814;
+    --clash: #ff7c82; --clash-bg: #3c191c;
+    --ok: #71d08b;   --ok-bg: #15301e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116; --surface: #161b22; --ink: #e6e9ef; --muted: #9aa3b1; --line: #2a313c; --accent: #7fa8ff;
+  --qh: #4fd0c3;   --qh-bg: #11302d;
+  --qmbp: #a7a9ff; --qmbp-bg: #232449;
+  --qm2: #efb15c;  --qm2-bg: #392814;
+  --clash: #ff7c82; --clash-bg: #3c191c;
+  --ok: #71d08b;   --ok-bg: #15301e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font-body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; display: grid; gap: 22px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 600; }
+h2 { font-size: 19px; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono, time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sub { color: var(--muted); max-width: 70ch; }
+header { display: grid; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; border: 1px solid var(--line); background: var(--surface); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.chip.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+.chip.ok::before { background: var(--ok); }
+.chip.bad { color: var(--clash); background: var(--clash-bg); border-color: transparent; }
+.chip.bad::before { background: var(--clash); }
+.chip.tba { border-style: dashed; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: end; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+select { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; width: 100%; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button, .btn { font: inherit; font-size: 13px; font-weight: 500; padding: 7px 12px; border: 0; background: var(--bg); color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.btn { border: 1px solid var(--line); border-radius: 8px; }
+.btn:hover, .seg button:hover { filter: brightness(0.97); }
+.status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--clash-bg); color: var(--clash); }
+.status b { font-weight: 600; }
+.status span { color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; display: inline-block; border-left: 3px solid var(--c); background: var(--cbg); }
+.sw.opt { background: var(--surface); border: 1px dashed var(--c); border-left: 3px solid var(--c); }
+.sw.clash { --c: var(--clash); background: repeating-linear-gradient(135deg, var(--clash-bg) 0 4px, var(--surface) 4px 8px); border: 1px solid var(--clash); border-left: 3px solid var(--clash); }
+.sw.tba { --c: var(--qmbp); background: transparent; border: 1px dashed var(--muted); }
+.scroller { overflow-x: auto; }
+.week { display: grid; grid-template-columns: 48px repeat(5, minmax(150px, 1fr)); min-width: 800px; }
+.dayhead { font-family: var(--font-display); font-weight: 600; font-size: 15px; padding: 0 8px 6px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+.dayhead small { font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--muted); }
+.dayhead.free small { color: var(--ok); }
+.axis { position: relative; height: calc(600px * var(--ppm)); }
+.axis span { position: absolute; right: 8px; transform: translateY(-50%); font: 11px/1 var(--font-mono); color: var(--muted); }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateY(-100%); }
+.day { position: relative; height: calc(600px * var(--ppm)); border-left: 1px solid var(--line);
+  background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 100% calc(60px * var(--ppm)); }
+.day:last-child { border-right: 1px solid var(--line); }
+.blk { position: absolute; border-radius: 6px; padding: 5px 6px 5px 7px; font-size: 12px; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere;
+  background: var(--cbg); border-left: 3px solid var(--c); color: var(--ink); display: grid; align-content: start; gap: 1px; }
+.blk .t { font-weight: 600; color: var(--c); }
+.blk .g { font-weight: 600; }
+.blk time, .blk .r { font-size: 11px; }
+.blk .r { color: var(--muted); font-family: var(--font-mono); }
+.blk.narrow .r { display: none; }
+.blk.opt { background: var(--surface); border: 1px dashed var(--c); border-left: 3px solid var(--c); }
+.blk.clash { --c: var(--clash); border: 1px solid var(--clash); border-left: 3px solid var(--clash);
+  background: repeating-linear-gradient(135deg, var(--clash-bg) 0 6px, var(--surface) 6px 12px); }
+.blk .tag { justify-self: start; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 5px; border-radius: 4px; background: var(--c); color: var(--surface); margin-top: 2px; }
+.qh { --c: var(--qh); --cbg: var(--qh-bg); }
+.qmbp { --c: var(--qmbp); --cbg: var(--qmbp-bg); }
+.qm2 { --c: var(--qm2); --cbg: var(--qm2-bg); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+tr.course th { padding-top: 18px; font-family: var(--font-display); font-size: 16px; font-weight: 600; border-bottom: 2px solid var(--c); }
+tr.course th .links { font-family: var(--font-body); font-size: 13px; font-weight: 400; margin-left: 10px; }
+tr.course th .links a + a { margin-left: 10px; }
+tr.cancel td { color: var(--muted); }
+tr.cancel td.when { text-decoration: line-through; }
+td.when { white-space: nowrap; }
+td .note { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; max-width: 46ch; }
+.code { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; margin: 0 4px 2px 0; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.bad { background: var(--clash-bg); color: var(--clash); }
+.pill.lec { background: var(--cbg); color: var(--c); }
+.pill.mute { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.pill.pick { background: var(--accent); color: var(--surface); }
+.notes { display: grid; gap: 10px; padding-left: 20px; margin: 0; max-width: 78ch; }
+.foot { font-size: 13px; color: var(--muted); max-width: 78ch; }
+.toast { font-size: 13px; color: var(--ok); min-height: 1.2em; }
+@media (max-width: 520px) {
+  .wrap { padding: 20px 16px 40px; }
+  h1 { font-size: 25px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>WiSe 2026/27 timetable for Quantum Hardware, Quantum Many-Body Physics and Quantum Mechanics 2</h1>
+    <p class="sub">Lecture and tutorial slots from TUMonline (term 2026 W), read on 29 Oct 2026. Sessions run from 13 Oct 2026 to 5 Feb 2027, with no classes from 24 Dec to 7 Jan.</p>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <section class="panel" aria-labelledby="pick-h">
+    <h2 id="pick-h" style="margin-bottom:12px">Pick your tutorial groups</h2>
+    <div class="controls">
+      <div class="field">
+        <label for="pick-QM2"><span class="dot qm2" style="background:var(--c)"></span>Quantum Mechanics 2 tutorial</label>
+        <select id="pick-QM2"></select>
+      </div>
+      <div class="field">
+        <label for="pick-QH"><span class="dot qh" style="background:var(--c)"></span>Quantum Hardware tutorial</label>
+        <select id="pick-QH"></select>
+      </div>
+      <div class="field">
+        <label for="view-mine">Grid shows</label>
+        <div class="btnrow">
+          <div class="seg" role="group" aria-label="Grid view">
+            <button type="button" id="view-mine" aria-pressed="true">My week</button>
+            <button type="button" id="view-all" aria-pressed="false">All tutorial options</button>
+          </div>
+          <button type="button" class="btn" id="copy">Copy my week</button>
+        </div>
+      </div>
+    </div>
+    <div class="status" id="status" role="status"></div>
+    <div class="toast" id="toast" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="grid-h">
+    <h2 id="grid-h" style="margin-bottom:10px">Weekly grid</h2>
+    <div class="legend" id="legend">
+      <span><i class="sw qh"></i>Quantum Hardware (QH)</span>
+      <span><i class="sw qmbp"></i>Quantum Many-Body Physics (QMBP)</span>
+      <span><i class="sw qm2"></i>Quantum Mechanics 2 (QM2)</span>
+      <span id="lg-opt" hidden><i class="sw opt qh"></i>Other tutorial groups you could take</span>
+      <span><i class="sw clash"></i>Clashes with a lecture</span>
+      <span><i class="sw tba"></i>QMBP tutorial: no time in TUMonline yet</span>
+    </div>
+    <div class="scroller" tabindex="0" aria-label="Weekly grid, scrolls sideways on small screens">
+      <div class="week" id="week"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="tbl-h">
+    <h2 id="tbl-h" style="margin-bottom:6px">Every session in TUMonline</h2>
+    <div class="scroller">
+      <table id="tbl">
+        <thead><tr><th>Session</th><th>Day and time</th><th>Room</th><th>Runs</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="notes-h">
+    <h2 id="notes-h" style="margin-bottom:10px">Things to know</h2>
+    <ol class="notes" id="notes"></ol>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const DATA = {"fetched": "29 Oct 2026", "defaults": {"QM2": "QM2-T-1", "QH": "QH-T-09"}, "courseOrder": ["QH", "QMBP", "QM2"], "courses": {"QH": {"title": "QST Experiment: Quantum Hardware", "links": [{"label": "Lecture in TUMonline", "url": "https://campus.tum.de/tumonline/ee/ui/ca2/app/desktop/#/slc.tm.cp/student/courses/950950983?$ctx=design=ca;lang=en"}, {"label": "Exercise in TUMonline", "url": "https://campus.tum.de/tumonline/ee/ui/ca2/app/desktop/#/slc.tm.cp/student/courses/950950984?$ctx=design=ca;lang=en"}, {"label": "Moodle", "url": "https://www.moodle.tum.de/course/view.php?idnumber=950950983"}]}, "QMBP": {"title": "Quantum Many-Body Physics", "links": [{"label": "Lecture in TUMonline", "url": "https://campus.tum.de/tumonline/ee/ui/ca2/app/desktop/#/slc.tm.cp/student/courses/950942743?$ctx=design=ca;lang=en"}, {"label": "Moodle", "url": "https://www.moodle.tum.de/course/view.php?idnumber=950942743"}]}, "QM2": {"title": "Quantum Mechanics 2", "links": [{"label": "Lecture in TUMonline", "url": "https://campus.tum.de/tumonline/ee/ui/ca2/app/desktop/#/slc.tm.cp/student/courses/950940943?$ctx=design=ca;lang=en"}, {"label": "Exercise in TUMonline", "url": "https://campus.tum.de/tumonline/ee/ui/ca2/app/desktop/#/slc.tm.cp/student/courses/950942646?$ctx=design=ca;lang=en"}, {"label": "Moodle", "url": "https://www.moodle.tum.de/course/view.php?idnumber=950940943"}]}}, "sessions": [{"id": "QH-L-Wed", "course": "QH", "kind": "Lecture", "group": "", "tutor": "", "day": "Wed", "start": "14:00", "end": "16:00", "room": "2501, Rudolf-Mößbauer-Hörsaal (5101.EG.501)", "roomName": "2501, Rudolf-Mößbauer-Hörsaal", "roomCode": "5101.EG.501", "runs": "14 Oct – 3 Feb · 14 sessions", "cancelled": false, "notes": ["21 Oct was moved to 16:00–18:00 in 003, Hörsaal 2, \"Interims II\" (5416.01.003).", "No lecture on Wed 23 Dec."], "title": "QST Experiment: Quantum Hardware"}, {"id": "QH-L-Fri", "course": "QH", "kind": "Lecture", "group": "", "tutor": "", "day": "Fri", "start": "08:00", "end": "10:00", "room": "2501, Rudolf-Mößbauer-Hörsaal (5101.EG.501)", "roomName": "2501, Rudolf-Mößbauer-Hörsaal", "roomCode": "5101.EG.501", "runs": "16 Oct – 5 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "QST Experiment: Quantum Hardware"}, {"id": "QH-T-01", "course": "QH", "kind": "Tutorial", "group": "Gruppe 01", "tutor": "", "day": "Mon", "start": "08:00", "end": "10:00", "room": "C.3202, Tutorraum (5140.01.202)", "roomName": "C.3202, Tutorraum", "roomCode": "5140.01.202", "runs": "26 Oct – 1 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-02", "course": "QH", "kind": "Tutorial", "group": "Gruppe 02", "tutor": "", "day": "Mon", "start": "16:00", "end": "18:00", "room": "2.104, Besprechung (5117.EG.104)", "roomName": "2.104, Besprechung", "roomCode": "5117.EG.104", "runs": "26 Oct – 1 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-03", "course": "QH", "kind": "Tutorial", "group": "Gruppe 03", "tutor": "", "day": "Mon", "start": "16:00", "end": "18:00", "room": "2.102, Besprechung (5117.EG.102)", "roomName": "2.102, Besprechung", "roomCode": "5117.EG.102", "runs": "26 Oct – 1 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-04", "course": "QH", "kind": "Tutorial", "group": "Gruppe 04", "tutor": "", "day": "Wed", "start": "08:00", "end": "10:00", "room": "C.3202, Tutorraum (5140.01.202)", "roomName": "C.3202, Tutorraum", "roomCode": "5140.01.202", "runs": "28 Oct – 3 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-05", "course": "QH", "kind": "Tutorial", "group": "Gruppe 05", "tutor": "", "day": "Wed", "start": "12:00", "end": "14:00", "room": "C.3202, Tutorraum (5140.01.202)", "roomName": "C.3202, Tutorraum", "roomCode": "5140.01.202", "runs": "28 Oct – 3 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-06", "course": "QH", "kind": "Tutorial", "group": "Gruppe 06", "tutor": "", "day": "Wed", "start": "12:00", "end": "14:00", "room": "2.104, Besprechung (5117.EG.104)", "roomName": "2.104, Besprechung", "roomCode": "5117.EG.104", "runs": "28 Oct – 3 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-07", "course": "QH", "kind": "Tutorial", "group": "Gruppe 07", "tutor": "", "day": "Wed", "start": "12:00", "end": "14:00", "room": "0.001, Seminarraum (5115.EG.001)", "roomName": "0.001, Seminarraum", "roomCode": "5115.EG.001", "runs": "28 Oct – 3 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-08", "course": "QH", "kind": "Tutorial", "group": "Gruppe 08", "tutor": "", "day": "Mon", "start": "16:00", "end": "18:00", "room": "0.001, Seminarraum (5115.EG.001)", "roomName": "0.001, Seminarraum", "roomCode": "5115.EG.001", "runs": "2 Nov – 1 Feb · 12 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-09", "course": "QH", "kind": "Tutorial", "group": "Gruppe 09", "tutor": "", "day": "Fri", "start": "14:00", "end": "16:00", "room": "0.001, Seminarraum (5115.EG.001)", "roomName": "0.001, Seminarraum", "roomCode": "5115.EG.001", "runs": "30 Oct – 5 Feb · 13 sessions", "cancelled": false, "notes": ["30 Oct and 18 Dec meet in 01.008, Besprechungsraum (5128.01.008)."], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-10", "course": "QH", "kind": "Tutorial", "group": "Gruppe 10", "tutor": "", "day": "Fri", "start": "14:30", "end": "16:00", "room": "WSI S101, Seminarraum (5112.EG.101S)", "roomName": "WSI S101, Seminarraum", "roomCode": "5112.EG.101S", "runs": "30 Oct – 5 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QH-T-11", "course": "QH", "kind": "Tutorial", "group": "Gruppe 11", "tutor": "", "day": "Fri", "start": "16:00", "end": "17:30", "room": "WSI S101, Seminarraum (5112.EG.101S)", "roomName": "WSI S101, Seminarraum", "roomCode": "5112.EG.101S", "runs": "30 Oct – 5 Feb · 13 sessions", "cancelled": false, "notes": [], "title": "Exercise to QST Experiment: Quantum Hardware"}, {"id": "QMBP-L-Tue", "course": "QMBP", "kind": "Lecture", "group": "", "tutor": "", "day": "Tue", "start": "16:00", "end": "18:00", "room": "2502, Physik Hörsaal 2 (5101.EG.502)", "roomName": "2502, Physik Hörsaal 2", "roomCode": "5101.EG.502", "runs": "13 Oct – 2 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "Quantum Many-Body Physics"}, {"id": "QMBP-L-Wed", "course": "QMBP", "kind": "Lecture", "group": "", "tutor": "", "day": "Wed", "start": "08:30", "end": "10:00", "room": "2503, Physik Hörsaal 3 (5101.EG.503)", "roomName": "2503, Physik Hörsaal 3", "roomCode": "5101.EG.503", "runs": "14 Oct – 3 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "Quantum Many-Body Physics"}, {"id": "QM2-L-Fri", "course": "QM2", "kind": "Lecture", "group": "", "tutor": "", "day": "Fri", "start": "10:00", "end": "12:00", "room": "2502, Physik Hörsaal 2 (5101.EG.502)", "roomName": "2502, Physik Hörsaal 2", "roomCode": "5101.EG.502", "runs": "16 Oct – 5 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "Quantum Mechanics 2"}, {"id": "QM2-X-1", "course": "QM2", "kind": "Tutorial", "group": "entfällt / cancelled (Tue 10-12)", "tutor": "", "day": "Tue", "start": "10:00", "end": "12:00", "room": "PH 3343, Handbibliothek Theorie (5101.01.343)", "roomName": "PH 3343, Handbibliothek Theorie", "roomCode": "5101.01.343", "runs": "13 Oct – 2 Feb · 14 sessions", "cancelled": true, "notes": [], "title": "Exercise to Quantum Mechanics 2"}, {"id": "QM2-X-2", "course": "QM2", "kind": "Tutorial", "group": "entfällt / cancelled (Tue 12-14)", "tutor": "", "day": "Tue", "start": "12:00", "end": "14:00", "room": "PH 2271, Seminarraum (5101.EG.271)", "roomName": "PH 2271, Seminarraum", "roomCode": "5101.EG.271", "runs": "13 Oct – 2 Feb · 15 sessions", "cancelled": true, "notes": [], "title": "Exercise to Quantum Mechanics 2"}, {"id": "QM2-X-3", "course": "QM2", "kind": "Tutorial", "group": "entfällt / cancelled (Wed 8:30-10)", "tutor": "", "day": "Wed", "start": "08:30", "end": "10:00", "room": "C.3201, Tutorraum (5140.01.201)", "roomName": "C.3201, Tutorraum", "roomCode": "5140.01.201", "runs": "14 Oct – 3 Feb · 15 sessions", "cancelled": true, "notes": [], "title": "Exercise to Quantum Mechanics 2"}, {"id": "QM2-T-1", "course": "QM2", "kind": "Tutorial", "group": "Gruppe 1", "tutor": "Martina Sabova", "day": "Tue", "start": "14:00", "end": "16:00", "room": "2.103, Besprechung (5117.EG.103)", "roomName": "2.103, Besprechung", "roomCode": "5117.EG.103", "runs": "13 Oct – 2 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "Exercise to Quantum Mechanics 2"}, {"id": "QM2-T-2", "course": "QM2", "kind": "Tutorial", "group": "Gruppe 2", "tutor": "Adrian Parra-Rodriguez", "day": "Fri", "start": "08:30", "end": "10:00", "room": "PH 3343, Handbibliothek Theorie (5101.01.343)", "roomName": "PH 3343, Handbibliothek Theorie", "roomCode": "5101.01.343", "runs": "16 Oct – 5 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "Exercise to Quantum Mechanics 2"}, {"id": "QM2-T-3", "course": "QM2", "kind": "Tutorial", "group": "Gruppe 3", "tutor": "Una Slanka", "day": "Fri", "start": "12:00", "end": "14:00", "room": "C.3201, Tutorraum (5140.01.201)", "roomName": "C.3201, Tutorraum", "roomCode": "5140.01.201", "runs": "16 Oct – 5 Feb · 15 sessions", "cancelled": false, "notes": [], "title": "Exercise to Quantum Mechanics 2"}], "notes": ["<b>Quantum Many-Body Physics has no tutorial in TUMonline yet.<\/b> Only the lecture (Laura Classen) is listed for 2026 W. Watch the <a href=\"https://www.moodle.tum.de/course/view.php?idnumber=950942743\">QMBP Moodle course<\/a> for the announcement. For reference, the last two editions ran their tutorial groups mostly on Wednesdays: 10–12 and 12–14 both years, plus 16–18 in WiSe 2025/26 and an online group on Thursday 10–12 in WiSe 2024/25. With the suggested picks, Wednesday 10:00–14:00 and 16:00–18:00 stay open.", "<b>Two tutorial groups clash with lectures.<\/b> QM2 Gruppe 2 (Fri 08:30–10:00) overlaps the QH lecture (Fri 08:00–10:00), and QH Gruppe 04 (Wed 08:00–10:00) overlaps the QMBP lecture (Wed 08:30–10:00). Every other pair of QM2 and QH groups fits.", "<b>Suggested picks:<\/b> QM2 Gruppe 1 (Tue 14:00–16:00) right before the QMBP lecture, and QH Gruppe 09 (Fri 14:00–16:00). That keeps Monday and Thursday free. For a free Friday afternoon, take a Monday QH group (Gruppe 01, 02, 03 or 08) instead; QM2 Gruppe 3 (Fri 12:00–14:00) suits you if you would rather put both tutorials on Friday. The Wednesday 12:00–14:00 QH groups fit today, but could collide with the QMBP tutorial if it lands on Wednesday midday again.", "<b>Friday morning is back to back:<\/b> the QH lecture (08:00–10:00, Rudolf-Mößbauer-Hörsaal) runs straight into the QM2 lecture (10:00–12:00, Physik Hörsaal 2), both in the Physics building 5101.", "<b>Christmas break:<\/b> no sessions from 24 Dec to 7 Jan. Friday classes resume on 8 Jan, the Monday to Wednesday ones on 11–13 Jan. The QH lecture also skips Wed 23 Dec.", "<b>QH tutorials start late:<\/b> Gruppen 01–07 lost their first two dates and began the week of 26 Oct; Gruppe 08 begins Mon 2 Nov and Gruppen 09–11 begin Fri 30 Oct.", "<b>Three QM2 groups are dropped:<\/b> the groups named “entfällt / cancelled” (Tue 10–12, Tue 12–14, Wed 08:30–10:00) still list dates in TUMonline, but only Gruppen 1–3 are running.", "<b>Names in TUMonline:<\/b> Quantum Hardware is listed as “QST Experiment: Quantum Hardware” (Jonathan Finley), with a separate “Exercise to QST Experiment: Quantum Hardware”."], "footer": "Source: TUMonline public course data for term 2026 W (courses 950950983, 950950984, 950942743, 950940943, 950942646), read on 29 Oct 2026. Times are as booked in TUMonline. Rooms and dates can change, so check TUMonline or Moodle before a first session."};
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const DAY_LONG = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" };
+const START = 8 * 60, END = 18 * 60;
+const CLS = { QH: "qh", QMBP: "qmbp", QM2: "qm2" };
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const span = s => `${s.start}–${s.end}`;
+const overlaps = (a, b) => a.day === b.day && toMin(a.start) < toMin(b.end) && toMin(b.start) < toMin(a.end);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+const S = DATA.sessions;
+const lectures = S.filter(s => s.kind === "Lecture");
+const tutorials = S.filter(s => s.kind === "Tutorial" && !s.cancelled);
+const byId = Object.fromEntries(S.map(s => [s.id, s]));
+const lectureClashes = t => lectures.filter(l => overlaps(t, l));
+const dayOrder = s => DAYS.indexOf(s.day) * 1440 + toMin(s.start);
+
+const KEY = "tum-ws2627-quantum-picks";
+let state = { QM2: DATA.defaults.QM2, QH: DATA.defaults.QH, view: "mine" };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (saved && byId[saved.QM2] && byId[saved.QH]) state = { ...state, ...saved };
+} catch (e) { /* storage unavailable: keep defaults */ }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+
+function picked() { return [byId[state.QM2], byId[state.QH]].filter(Boolean); }
+function myWeek() { return [...lectures, ...picked()].sort((a, b) => dayOrder(a) - dayOrder(b)); }
+
+function buildSelects() {
+  for (const c of ["QM2", "QH"]) {
+    const sel = document.getElementById("pick-" + c);
+    const opts = tutorials.filter(t => t.course === c).sort((a, b) => {
+      const ca = lectureClashes(a).length, cb = lectureClashes(b).length;
+      return ca - cb || dayOrder(a) - dayOrder(b) || a.group.localeCompare(b.group);
+    });
+    sel.innerHTML = opts.map(t => {
+      const cl = lectureClashes(t);
+      const bits = [t.group, `${t.day} ${span(t)}`];
+      if (t.tutor) bits.push(t.tutor);
+      if (cl.length) bits.push(`clashes with ${cl.map(l => l.course).join(", ")} lecture`);
+      return `<option value="${t.id}">${esc(bits.join(" · "))}</option>`;
+    }).join("");
+    sel.value = state[c];
+    sel.addEventListener("change", () => { state[c] = sel.value; save(); render(); });
+  }
+  const setView = v => { state.view = v; save(); render(); };
+  document.getElementById("view-mine").addEventListener("click", () => setView("mine"));
+  document.getElementById("view-all").addEventListener("click", () => setView("all"));
+  document.getElementById("copy").addEventListener("click", copyWeek);
+}
+
+function chips() {
+  const lecClash = [];
+  for (let i = 0; i < lectures.length; i++) for (let j = i + 1; j < lectures.length; j++) if (overlaps(lectures[i], lectures[j])) lecClash.push([lectures[i], lectures[j]]);
+  const badTut = tutorials.filter(t => lectureClashes(t).length);
+  const out = [];
+  out.push(lecClash.length ? `<span class="chip bad">${lecClash.length} lecture clash(es)</span>` : `<span class="chip ok">No clashes between the lectures</span>`);
+  out.push(`<span class="chip bad">${badTut.length} tutorial groups clash with a lecture: ${badTut.map(t => `${t.course} ${esc(t.group)}`).join(", ")}</span>`);
+  out.push(`<span class="chip ok">Every other tutorial combination fits</span>`);
+  out.push(`<span class="chip tba">QMBP tutorial not in TUMonline yet</span>`);
+  document.getElementById("chips").innerHTML = out.join("");
+}
+
+function status() {
+  const wk = myWeek();
+  const clashes = [];
+  for (let i = 0; i < wk.length; i++) for (let j = i + 1; j < wk.length; j++) if (overlaps(wk[i], wk[j])) clashes.push([wk[i], wk[j]]);
+  const hours = wk.reduce((h, s) => h + (toMin(s.end) - toMin(s.start)) / 60, 0);
+  const free = DAYS.filter(d => !wk.some(s => s.day === d)).map(d => DAY_LONG[d]);
+  const el = document.getElementById("status");
+  if (clashes.length) {
+    el.className = "status bad";
+    el.innerHTML = clashes.map(([a, b]) => `<b>Clash:</b> <span>${esc(label(a))} (${a.day} ${span(a)}) overlaps ${esc(label(b))} (${b.day} ${span(b)}).</span>`).join(" ");
+  } else {
+    el.className = "status ok";
+    el.innerHTML = `<b>No clashes in your week.</b> <span>${hours.toFixed(1).replace(/\.0$/, "")} h of scheduled classes per week, plus the QMBP tutorial once it is announced. ${free.length ? "Free days: " + free.join(" and ") + "." : ""}</span>`;
+  }
+}
+
+function label(s) { return s.kind === "Lecture" ? `${s.course} lecture` : `${s.course} tutorial ${s.group}`; }
+
+function blocksFor(view) {
+  if (view === "mine") return myWeek().map(s => ({ ...s, groups: s.kind === "Tutorial" ? [s] : [], isPick: s.kind === "Tutorial", isOpt: false, isClash: s.kind === "Tutorial" && lectureClashes(s).length > 0 }));
+  const merged = {};
+  for (const t of tutorials) {
+    const k = [t.course, t.day, t.start, t.end].join("|");
+    (merged[k] = merged[k] || { ...t, groups: [] }).groups.push(t);
+  }
+  const pickIds = new Set([state.QM2, state.QH]);
+  const tut = Object.values(merged).map(b => ({ ...b, isPick: b.groups.some(g => pickIds.has(g.id)), isClash: lectureClashes(b).length > 0 }))
+    .map(b => ({ ...b, isOpt: !b.isPick }));
+  return [...lectures.map(l => ({ ...l, groups: [], isPick: false, isOpt: false, isClash: false })), ...tut];
+}
+
+function layoutDay(blocks) {
+  blocks.sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(b.end) - toMin(a.end));
+  const clusters = [];
+  let cur = null, curEnd = -1;
+  for (const b of blocks) {
+    if (!cur || toMin(b.start) >= curEnd) { cur = []; clusters.push(cur); curEnd = -1; }
+    cur.push(b); curEnd = Math.max(curEnd, toMin(b.end));
+  }
+  for (const c of clusters) {
+    const laneEnds = [];
+    for (const b of c) {
+      let lane = laneEnds.findIndex(e => e <= toMin(b.start));
+      if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
+      laneEnds[lane] = toMin(b.end); b.lane = lane;
+    }
+    for (const b of c) b.lanes = laneEnds.length;
+  }
+  return blocks;
+}
+
+function grid() {
+  const blocks = blocksFor(state.view);
+  const wk = myWeek();
+  const ppm = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ppm")) || 1.15;
+  let html = `<div></div>` + DAYS.map(d => {
+    const n = wk.filter(s => s.day === d).length;
+    return `<div class="dayhead${n ? "" : " free"}">${DAY_LONG[d]}<small>${n ? n + (n === 1 ? " session" : " sessions") : "free"}</small></div>`;
+  }).join("");
+  let axis = "";
+  for (let h = 8; h <= 18; h++) axis += `<span style="top:${(h * 60 - START) * ppm}px">${String(h).padStart(2, "0")}:00</span>`;
+  html += `<div class="axis" aria-hidden="true">${axis}</div>`;
+  for (const d of DAYS) {
+    const dayBlocks = layoutDay(blocks.filter(b => b.day === d));
+    html += `<div class="day" aria-label="${DAY_LONG[d]}">` + dayBlocks.map(b => {
+      const top = (toMin(b.start) - START) * ppm, h = (toMin(b.end) - toMin(b.start)) * ppm;
+      const w = 100 / b.lanes, left = b.lane * w;
+      const cls = ["blk", CLS[b.course], b.isOpt ? "opt" : "", b.isClash ? "clash" : "", b.lanes > 1 ? "narrow" : ""].join(" ");
+      const groups = b.groups.map(g => g.group.replace("Gruppe ", "G")).join(" · ");
+      const rooms = [...new Set((b.groups.length ? b.groups : [b]).map(g => g.roomCode))].join(", ");
+      const tip = b.kind === "Lecture" ? `${b.title}, ${DAY_LONG[b.day]} ${span(b)}, ${b.room}` : b.groups.map(g => `${b.course} tutorial ${g.group}, ${DAY_LONG[g.day]} ${span(g)}, ${g.room}`).join("\n");
+      const tag = b.isClash ? `<span class="tag">clash</span>` : (state.view === "all" && b.isPick ? `<span class="tag">your pick</span>` : "");
+      return `<div class="${cls}" style="top:${top + 1}px;height:${h - 2}px;left:calc(${left}% + 3px);width:calc(${w}% - 6px)" title="${esc(tip)}">`
+        + `<span class="t">${b.course} ${b.kind === "Lecture" ? "lecture" : "tutorial"}</span>`
+        + (groups ? `<span class="g">${esc(groups)}</span>` : "")
+        + `<time>${span(b)}</time><span class="r">${esc(rooms)}</span>${tag}</div>`;
+    }).join("") + `</div>`;
+  }
+  document.getElementById("week").innerHTML = html;
+  document.getElementById("lg-opt").hidden = state.view !== "all";
+  document.getElementById("view-mine").setAttribute("aria-pressed", state.view === "mine");
+  document.getElementById("view-all").setAttribute("aria-pressed", state.view === "all");
+}
+
+function table() {
+  const pickIds = new Set([state.QM2, state.QH]);
+  let html = "";
+  for (const c of DATA.courseOrder) {
+    const info = DATA.courses[c];
+    const links = info.links.map(l => `<a href="${esc(l.url)}">${esc(l.label)}</a>`).join("");
+    html += `<tr class="course ${CLS[c]}"><th colspan="5">${esc(info.title)} <span class="code">(${c})</span><span class="links">${links}</span></th></tr>`;
+    const rows = S.filter(s => s.course === c).sort((a, b) => (a.kind === "Lecture" ? 0 : 1) - (b.kind === "Lecture" ? 0 : 1) || (a.cancelled - b.cancelled) || dayOrder(a) - dayOrder(b) || a.group.localeCompare(b.group));
+    for (const s of rows) {
+      const cl = s.kind === "Tutorial" && !s.cancelled ? lectureClashes(s) : [];
+      let st = "";
+      if (s.kind === "Lecture") st = `<span class="pill lec ${CLS[c]}">Lecture</span>`;
+      else if (s.cancelled) st = `<span class="pill mute">Cancelled</span>`;
+      else if (cl.length) st = `<span class="pill bad">Clashes with ${cl.map(l => `${l.course} lecture ${l.day} ${span(l)}`).join(", ")}</span>`;
+      else st = `<span class="pill ok">No clash</span>`;
+      if (pickIds.has(s.id)) st += `<span class="pill pick">Your pick</span>`;
+      const name = s.kind === "Lecture" ? "Lecture" : `Tutorial ${esc(s.group)}${s.tutor ? `<span class="note">${esc(s.tutor)}</span>` : ""}`;
+      html += `<tr class="${s.cancelled ? "cancel" : ""}"><td>${name}</td><td class="when">${DAY_LONG[s.day]} <time>${span(s)}</time></td>`
+        + `<td>${esc(s.roomName)} <span class="code">${esc(s.roomCode)}</span>${s.notes.map(n => `<span class="note">${esc(n)}</span>`).join("")}</td>`
+        + `<td>${esc(s.runs)}</td><td>${st}</td></tr>`;
+    }
+  }
+  document.querySelector("#tbl tbody").innerHTML = html;
+}
+
+function staticText() {
+  document.getElementById("notes").innerHTML = DATA.notes.map(n => `<li>${n}</li>`).join("");
+  document.getElementById("foot").innerHTML = DATA.footer;
+}
+
+function weekText() {
+  const wk = myWeek();
+  const lines = [`My WiSe 2026/27 week (from TUMonline, ${DATA.fetched})`];
+  for (const d of DAYS) {
+    const items = wk.filter(s => s.day === d);
+    lines.push(`${DAY_LONG[d]}: ` + (items.length ? items.map(s => `${span(s)} ${label(s)} (${s.roomName}, ${s.roomCode})`).join("; ") : "free"));
+  }
+  lines.push("QMBP tutorial: time not announced in TUMonline yet.");
+  return lines.join("\n");
+}
+async function copyWeek() {
+  const t = document.getElementById("toast");
+  try { await navigator.clipboard.writeText(weekText()); t.textContent = "Copied your week as text."; }
+  catch (e) { t.textContent = "Copy was blocked here. Select the table text instead."; }
+  setTimeout(() => { t.textContent = ""; }, 4000);
+}
+
+function render() {
+  for (const c of ["QM2", "QH"]) document.getElementById("pick-" + c).value = state[c];
+  status(); grid(); table();
+}
+
+buildSelects(); chips(); staticText(); render();
+</script>
+</body>
+</html>
