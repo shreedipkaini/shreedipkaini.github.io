@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Kairos: calendar, tasks and notes in one installable web app. Works offline and syncs through your own GitHub repository.">
+<meta name="theme-color" content="#f5f6f8">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kairos">
+<title>Kairos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/map.css">
+<script type="module" src="js/main.js"></script>
+<script type="module" src="plus.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left" id="tb-left"></div>
+      <form class="tb-qa" id="tb-qa" role="search" autocomplete="off">
+        <svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>
+        <input id="tb-qa-input" placeholder="Add anything…" aria-label="Quick add" enterkeyhint="done">
+        <div class="tb-qa-pop" id="tb-qa-pop" hidden></div>
+      </form>
+      <div class="tb-right" id="tb-right"></div>
+    </header>
+    <div class="subbar" id="subbar" hidden></div>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Pages"></nav>
+  <button type="button" class="fab" id="fab" data-act="fab" aria-label="Add"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <div class="scrim" id="scrim"></div>
+</div>
+<dialog id="sheet" class="sheet" aria-label="Editor"></dialog>
+<dialog id="qa" class="qa-dlg" aria-label="Quick add"></dialog>
+<dialog id="search" class="search-dlg" aria-label="Search"></dialog>
+<dialog id="ask" class="ask"></dialog>
+<dialog id="display" class="display-pop" aria-label="Display options"></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:24px;font-family:system-ui">Kairos needs JavaScript to run.</p></noscript>
+</body>
+</html>

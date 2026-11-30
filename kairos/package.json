@@ -1,0 +1,11 @@
+{
+  "name": "kairos",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Calendar, tasks and notes in one installable web app. No build step: host the folder on GitHub Pages.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/unit.mjs && node tests/map.mjs && node tests/v13.mjs"
+  },
+  "license": "MIT"
+}
