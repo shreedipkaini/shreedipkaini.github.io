@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<title>Timeline · Kairos</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<!--
+  Kairos · view-only page (works with Kairos 1.3, no app changes needed).
+  Put this file next to index.html in your GitHub Pages repository.
+
+  It reads the calendar file behind your Apple Calendar link (Kairos: Settings → Apple Calendar →
+  Get my calendar link), which Kairos already keeps up to date. Friends and family see your calendar
+  without a login or token, and can't change anything.
+
+  To make a share link, open this page without anything after # and paste your calendar link.
+  The share link looks like  …/viewer.html#your-github-name/1a2b3c…/YourName
+  The part after # is never sent to any server, so this file can sit in a public repository.
+  Optional settings: see CONFIG below.
+-->
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+:root {
+  --bg: #f5f6f8; --surface: #fff; --surface-2: #eef0f3; --ink: #15171b; --muted: #5d6573; --faint: #8d95a2;
+  --line: #e2e5ea; --line-strong: #cdd3db; --accent: #f0532d; --on-accent: #fff; --ok: #14894e; --warn: #b97f00;
+  --shadow: 0 1px 2px rgb(16 24 40 / .06), 0 10px 28px rgb(16 24 40 / .10);
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1115; --surface: #171a20; --surface-2: #20242c; --ink: #eceef2; --muted: #a2aab6; --faint: #737b88;
+    --line: #272c35; --line-strong: #363c47; --ok: #4cc685; --warn: #e3b341; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px rgb(0 0 0 / .35); color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); min-height: 100dvh; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.wrap { max-width: 980px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
+
+/* header */
+.top { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.av { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 700 21px/1 var(--display); flex: none; }
+.top h1 { margin: 0; font: 720 clamp(21px, 4.6vw, 28px)/1.1 var(--display); letter-spacing: -.01em; }
+.top .sub { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.top .grow { flex: 1; min-width: 0; }
+.ib { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; flex: none; }
+.ib:hover { border-color: var(--line-strong); }
+.ib svg { width: 19px; height: 19px; }
+.ib.spin svg { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.now { padding: 16px 18px; display: grid; gap: 6px; position: relative; overflow: hidden; }
+.now .lbl { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.now .lbl i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
+.now.busy .lbl i { background: var(--c, var(--accent)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c, var(--accent)) 20%, transparent); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c, var(--accent)) 6%, transparent); } }
+.now h2 { margin: 0; font: 700 clamp(19px, 4.4vw, 24px)/1.2 var(--display); }
+.now p { margin: 0; color: var(--muted); }
+.now .bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.now .bar b { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: inherit; }
+.clock { font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
+.exams { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 4px; margin-top: 12px; scrollbar-width: none; }
+.exams::-webkit-scrollbar { display: none; }
+.exam { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.exam b { font: 750 22px/1 var(--display); color: var(--c); }
+.exam span { font-size: 13px; line-height: 1.25; }
+.exam small { color: var(--muted); display: block; }
+
+/* tabs */
+.bar-row { display: flex; align-items: center; gap: 10px; margin: 18px 0 12px; flex-wrap: wrap; }
+.tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 13px; background: var(--surface-2); }
+.tabs button { border: 0; background: none; padding: 7px 14px; border-radius: 10px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.tabs button svg { width: 16px; height: 16px; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(16 24 40 / .12); }
+.zone { margin-left: auto; font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.zone select { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 5px 8px; font-size: 13px; }
+
+/* timeline */
+.day { margin-bottom: 14px; }
+.day h3 { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 4px 6px; background: var(--bg); font: 680 15px/1.2 var(--display); display: flex; gap: 8px; align-items: baseline; }
+.day h3 small { font: 500 13px var(--body); color: var(--muted); }
+.day.today h3 { color: var(--accent); }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.row { display: grid; grid-template-columns: 74px 4px 1fr; gap: 12px; padding: 11px 14px; align-items: start; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .tm { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.row .tm small { display: block; color: var(--muted); font-weight: 500; }
+.row .cb { align-self: stretch; border-radius: 4px; background: var(--c); min-height: 34px; }
+.row .t { font-weight: 640; line-height: 1.3; overflow-wrap: anywhere; }
+.row .w { color: var(--muted); font-size: 13.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.row .w svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+.row.past { opacity: .5; }
+.row.on { background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.row.busy .t { color: var(--muted); font-weight: 560; }
+.row.busy .cb { background: repeating-linear-gradient(-45deg, var(--faint) 0 3px, transparent 3px 6px); }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
+.pill.live { background: var(--c); color: #fff; }
+.pill.ex { background: color-mix(in srgb, #e3434b 16%, transparent); color: #c22b33; }
+@media (prefers-color-scheme: dark) { .pill.ex { color: #ff7b80; } }
+.empty { padding: 12px 14px; color: var(--muted); font-size: 14px; }
+.more { display: block; width: 100%; margin: 4px 0 0; padding: 12px; border-radius: 14px; border: 1px dashed var(--line-strong); background: none; color: var(--muted); font-weight: 600; }
+.more:hover { color: var(--ink); border-color: var(--muted); }
+.past-toggle { background: none; border: 0; color: var(--muted); font-size: 13.5px; padding: 4px 2px 12px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* week */
+.nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.nav h3 { margin: 0 6px; font: 680 16px/1.2 var(--display); flex: 1; }
+.nav .ib { width: 36px; height: 36px; }
+.nav .txt { height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13.5px; }
+.wk { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); -webkit-overflow-scrolling: touch; }
+.wk-in { display: grid; grid-template-columns: 44px repeat(7, minmax(96px, 1fr)); min-width: 720px; }
+.wk-hd { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.wk-hd b { display: block; font: 700 17px/1.1 var(--display); color: var(--ink); }
+.wk-hd.today b { color: var(--accent); }
+.wk-ax { position: relative; border-right: 1px solid var(--line); }
+.wk-ax span { position: absolute; right: 6px; transform: translateY(-50%); font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.wk-col { position: relative; border-left: 1px solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--hh); }
+.wk-col.today { background-color: color-mix(in srgb, var(--accent) 4%, transparent); }
+.blk { position: absolute; border-radius: 8px; padding: 4px 6px; font-size: 12px; line-height: 1.25; overflow: hidden; background: color-mix(in srgb, var(--c) 16%, var(--surface)); border-left: 3px solid var(--c); text-align: left; border-top: 0; border-right: 0; border-bottom: 0; }
+.blk b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.blk small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blk.busy { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--faint) 18%, var(--surface)) 0 5px, var(--surface) 5px 10px); border-left-color: var(--faint); color: var(--muted); }
+.blk.past { opacity: .55; }
+.wk-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); z-index: 2; pointer-events: none; }
+.wk-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.allday { display: grid; grid-template-columns: 44px repeat(7, minmax(96px, 1fr)); min-width: 720px; border-bottom: 1px solid var(--line); }
+.allday div { padding: 4px; display: grid; gap: 3px; align-content: start; border-left: 1px solid var(--line); }
+.allday div:first-child { border-left: 0; font-size: 10.5px; color: var(--faint); text-align: right; padding-right: 6px; }
+.chip { border-radius: 6px; padding: 2px 6px; font-size: 11.5px; font-weight: 600; background: color-mix(in srgb, var(--c) 18%, var(--surface)); border-left: 3px solid var(--c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border-top: 0; border-right: 0; border-bottom: 0; }
+
+/* map */
+.map-card { overflow: hidden; }
+#map { height: min(56vh, 460px); background: var(--surface-2); }
+.map-note { padding: 40px 18px; text-align: center; color: var(--muted); }
+.stops { list-style: none; margin: 0; padding: 4px 0; }
+.stops li { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); }
+.stops li:first-child { border-top: 0; }
+.stops .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 750; color: #fff; background: var(--c); }
+.stops .n.off { background: none; border: 1.5px dashed var(--line-strong); color: var(--faint); }
+.stops .t { font-weight: 640; line-height: 1.3; }
+.stops .w { color: var(--muted); font-size: 13px; }
+.stops .tm { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13.5px; text-align: right; }
+.stops li.past { opacity: .55; }
+.stops button { all: unset; display: contents; cursor: pointer; }
+.pin { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); min-width: 30px; height: 30px; padding: 0 9px; border-radius: 15px; background: var(--c); border: 2.5px solid #fff; box-shadow: 0 3px 10px rgb(0 0 0 / .3); display: grid; place-items: center; color: #fff; font: 750 13px/1 var(--body); white-space: nowrap; }
+.pin::after { content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); border: 6px solid transparent; border-top: 7px solid #fff; border-bottom: 0; }
+.pin.now { outline: 3px solid color-mix(in srgb, var(--c) 45%, transparent); outline-offset: 2px; }
+.leaflet-container { font: inherit; }
+@media (prefers-color-scheme: dark) {
+  #map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.92) saturate(.8); }
+  #map .leaflet-bar a { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+  #map .leaflet-control-attribution { background: rgb(23 26 32 / .8); color: var(--muted); }
+  #map .leaflet-control-attribution a { color: var(--ink); }
+  #map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
+}
+
+/* states */
+.state { text-align: center; padding: 48px 20px; }
+.state h2 { font: 700 22px/1.2 var(--display); margin: 0 0 8px; }
+.state p { color: var(--muted); max-width: 440px; margin: 0 auto; }
+.notice { margin: 10px 0 0; padding: 9px 13px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 13%, var(--surface)); color: var(--ink); font-size: 13.5px; }
+.foot { margin-top: 28px; text-align: center; color: var(--faint); font-size: 12.5px; }
+.foot a { color: inherit; }
+.skel { height: 92px; border-radius: 18px; background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%) 0 0 / 200% 100%; animation: sh 1.2s linear infinite; border: 1px solid var(--line); }
+@keyframes sh { to { background-position: -200% 0; } }
+dialog { border: 0; padding: 0; border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); width: min(420px, calc(100vw - 28px)); }
+dialog::backdrop { background: rgb(10 12 16 / .45); }
+.dlg { padding: 18px 20px 16px; display: grid; gap: 8px; }
+.dlg h3 { margin: 0; font: 700 20px/1.25 var(--display); display: flex; gap: 10px; align-items: flex-start; }
+.dlg h3 i { width: 12px; height: 12px; border-radius: 4px; background: var(--c); margin-top: 7px; flex: none; }
+.dlg p { margin: 0; color: var(--muted); }
+.dlg .close { justify-self: end; margin-top: 6px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 8px 16px; font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.setup { padding: 22px 22px 18px; display: grid; gap: 14px; }
+.setup h2 { margin: 0; font: 720 22px/1.2 var(--display); }
+.setup p, .setup ol { margin: 0; color: var(--muted); }
+.setup ol { padding-left: 20px; display: grid; gap: 4px; }
+.setup label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.setup label small { font-weight: 500; color: var(--muted); }
+.setup input { height: 42px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 0 12px; background: var(--surface); color: var(--ink); font: inherit; min-width: 0; width: 100%; }
+.setup input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.setup .out input { font-family: var(--mono); font-size: 12.5px; }
+.btn-p, .btn-s { height: 42px; padding: 0 18px; border-radius: 12px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.btn-p { border: 0; background: var(--accent); color: var(--on-accent); }
+.btn-s { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.out { display: grid; gap: 10px; }
+.ok-msg { color: var(--ok); font-weight: 600; }
+.err-msg { color: #d1291c; font-weight: 600; }
+.hint { font-size: 13.5px; }
+@media (max-width: 520px) {
+  .row { grid-template-columns: 62px 4px 1fr; gap: 10px; padding: 10px 12px; }
+  .zone { margin-left: 0; width: 100%; }
+  .tabs button { padding: 7px 11px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="av" id="av" aria-hidden="true">K</div>
+    <div class="grow">
+      <h1 id="title">Timeline</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </div>
+    <button type="button" class="ib" id="refresh" aria-label="Check for changes" title="Check for changes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+  </header>
+  <main id="main"><div class="skel"></div></main>
+  <p class="foot">View only · made with Kairos</p>
+</div>
+<dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
+
+<script type="module">
+// ---------------------------------------------------------------- settings
+const CONFIG = {
+  // Optional: the name shown as "…'s timeline" when the link doesn't carry one.
+  name: '',
+  // Optional: a CARTO key (carto.com/basemaps/apikey) for the cleaner map style; empty = OpenStreetMap.
+  cartoKey: '',
+  // Optional: "github-name/gistId" so the page also works without the #… part of the link.
+  // Careful: in a public repository that makes your calendar visible to anyone who finds this file.
+  share: '',
+};
+const REFRESH_MS = 5 * 60 * 1000;
+const PAST_DAYS = 7, AHEAD_DAYS = 120;
+
+// ---------------------------------------------------------------- small helpers
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeColor = c => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#8d95a2');
+const ICON = {
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
+  week: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8.5 3v3M15.5 3v3M9 9.5v11M15 9.5v11"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg>',
+};
+
+// dates: "YYYY-MM-DD" strings for days, milliseconds for moments
+const pad = n => String(n).padStart(2, '0');
+const ymdUTC = ms => { const d = new Date(ms); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+const ymdMs = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const addDays = (s, n) => ymdUTC(ymdMs(s) + n * 86400000);
+const diffDays = (a, b) => Math.round((ymdMs(b) - ymdMs(a)) / 86400000);
+const weekday = s => new Date(ymdMs(s)).getUTCDay();
+const fmts = new Map();
+const dtf = (zone, opts) => {
+  const k = `${zone || ''}|${JSON.stringify(opts)}`;
+  if (!fmts.has(k)) fmts.set(k, new Intl.DateTimeFormat('en-GB', { ...(zone ? { timeZone: zone } : {}), ...opts }));
+  return fmts.get(k);
+};
+function parts(ms, zone) {
+  const o = {};
+  for (const p of dtf(zone, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(ms)) o[p.type] = p.value;
+  o.hour = o.hour === '24' ? '00' : o.hour;
+  return o;
+}
+const dayOf = (ms, zone) => { const p = parts(ms, zone); return `${p.year}-${p.month}-${p.day}`; };
+const hm = (ms, zone) => { const p = parts(ms, zone); return `${p.hour}:${p.minute}`; };
+const minOfDay = (ms, zone) => { const p = parts(ms, zone); return +p.hour * 60 + +p.minute; };
+function offsetMin(ms, zone) {
+  const p = parts(ms, zone);
+  return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(ms / 60000) * 60000) / 60000);
+}
+function zonedToUtc(date, time, zone) {
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = (time || '00:00').split(':').map(Number);
+  let ms = Date.UTC(y, m - 1, d, hh, mm);
+  for (let i = 0; i < 2; i++) ms = Date.UTC(y, m - 1, d, hh, mm) - offsetMin(ms, zone) * 60000;
+  return ms;
+}
+const validZone = z => { try { if (!z) return ''; new Intl.DateTimeFormat('en-GB', { timeZone: z }); return z; } catch { return ''; } };
+const dayLabel = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => dtf('UTC', opts).format(ymdMs(s));
+const city = z => (z || '').split('/').pop().replace(/_/g, ' ');
+function dur(ms) {
+  const m = Math.max(1, Math.round(ms / 60000));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return r ? `${h} h ${r} min` : `${h} h`;
+  const d = Math.round(h / 24);
+  return `${d} day${d === 1 ? '' : 's'}`;
+}
+const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+
+// ---------------------------------------------------------------- the calendar file (.ics)
+const unfold = t => String(t).replace(/\r?\n[ \t]/g, '');
+const unesc = v => String(v).replace(/\\[nN]/g, '\n').replace(/\\([,;\\])/g, '$1');
+const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+const fromMin = n => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+function prop(line) {
+  let i = 0, q = false;
+  for (; i < line.length; i++) { const c = line[i]; if (c === '"') q = !q; else if (c === ':' && !q) break; }
+  const [name, ...ps] = line.slice(0, i).split(';');
+  const params = {};
+  for (const p of ps) { const k = p.indexOf('='); if (k > 0) params[p.slice(0, k).toUpperCase()] = p.slice(k + 1).replace(/^"|"$/g, ''); }
+  return { name: name.toUpperCase(), params, value: line.slice(i + 1) };
+}
+function icsTime(value, params) {
+  const m = String(value).trim().match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z?))?$/);
+  if (!m) return null;
+  const date = `${m[1]}-${m[2]}-${m[3]}`;
+  if (!m[4] || params.VALUE === 'DATE') return { date, time: null };
+  return { date, time: `${m[4]}:${m[5]}`, utc: m[7] === 'Z', tz: validZone(String(params.TZID || '').replace(/^\//, '')) };
+}
+const DAYCODE = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+function icsRule(value) {
+  const o = {};
+  for (const kv of String(value).split(';')) { const k = kv.indexOf('='); if (k > 0) o[kv.slice(0, k).toUpperCase()] = kv.slice(k + 1); }
+  const freq = String(o.FREQ || '').toLowerCase();
+  if (!['daily', 'weekly', 'monthly', 'yearly'].includes(freq)) return null;
+  return {
+    freq, interval: Math.max(1, parseInt(o.INTERVAL, 10) || 1), count: parseInt(o.COUNT, 10) || 0,
+    byDay: o.BYDAY ? o.BYDAY.split(',').map(d => DAYCODE[d.trim().slice(-2).toUpperCase()]).filter(d => d !== undefined) : [],
+    until: o.UNTIL ? icsTime(o.UNTIL, {}) : null,
+  };
+}
+function parseIcs(text) {
+  const cal = { tz: '', events: [] };
+  const stack = [];
+  let ev = null;
+  for (const line of unfold(text).split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const { name, params, value } = prop(line);
+    if (name === 'BEGIN') { stack.push(value.trim().toUpperCase()); if (stack[stack.length - 1] === 'VEVENT') ev = { exdates: [], alarms: [] }; continue; }
+    if (name === 'END') { if (stack.pop() === 'VEVENT' && ev) { cal.events.push(ev); ev = null; } continue; }
+    const at = stack[stack.length - 1];
+    if (at === 'VCALENDAR' && name === 'X-WR-TIMEZONE') cal.tz = validZone(value.trim());
+    if (!ev) continue;
+    if (at === 'VALARM') { if (name === 'TRIGGER') ev.alarms.push(value.trim().toUpperCase()); continue; }
+    if (at !== 'VEVENT') continue;
+    if (name === 'SUMMARY') ev.title = unesc(value).trim();
+    else if (name === 'LOCATION') ev.location = unesc(value).trim();
+    else if (name === 'CATEGORIES') ev.cat = unesc(value.replace(/\\,/g, '\u0000').split(',')[0].replace(/\u0000/g, ',')).trim();
+    else if (name === 'DTSTART') ev.start = icsTime(value, params);
+    else if (name === 'DTEND') ev.end = icsTime(value, params);
+    else if (name === 'DURATION') ev.duration = value.trim();
+    else if (name === 'RRULE') ev.rule = icsRule(value);
+    else if (name === 'EXDATE') for (const v of value.split(',')) { const x = icsTime(v, params); if (x) ev.exdates.push(x); }
+    else if (name === 'STATUS') ev.status = value.trim().toUpperCase();
+    else if (name === 'TRANSP') ev.transp = value.trim().toUpperCase();
+  }
+  return cal;
+}
+/** A time from the file as wall-clock date and time in the calendar's own zone. */
+function inZone(x, tz) {
+  if (!x || !x.time) return x;
+  let ms = null;
+  if (x.utc) { const [y, m, d] = x.date.split('-').map(Number); const [hh, mm] = x.time.split(':').map(Number); ms = Date.UTC(y, m - 1, d, hh, mm); }
+  else if (x.tz && x.tz !== tz) ms = zonedToUtc(x.date, x.time, x.tz);
+  return ms == null ? { date: x.date, time: x.time } : { date: dayOf(ms, tz), time: hm(ms, tz) };
+}
+function isoDur(v) {
+  const m = String(v || '').match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+  return m ? (+m[1] || 0) * 10080 + (+m[2] || 0) * 1440 + (+m[3] || 0) * 60 + (+m[4] || 0) : 60;
+}
+// Repeats, the same way Kairos counts them (weeks start on Monday, missing month days are skipped).
+const dayNum = s => Math.round(ymdMs(s) / 86400000);
+const fromDayNum = n => ymdUTC(n * 86400000);
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function occurrences(start, span, r, ex, from, to) {
+  const lo = dayNum(from) - span, hi = dayNum(to), s0 = dayNum(start);
+  if (!r) return s0 >= lo && s0 <= hi && !ex.has(start) ? [start] : [];
+  const count = r.count > 0 ? r.count : Infinity;
+  const end = Math.min(hi, r.untilDate ? dayNum(r.untilDate) : Infinity);
+  const out = [];
+  let n = 0;
+  const take = dn => {
+    if (dn > end) return false;
+    n += 1;
+    if (n > count) return false;
+    if (dn >= lo) { const ds = fromDayNum(dn); if (!ex.has(ds)) out.push(ds); }
+    return true;
+  };
+  const counted = Number.isFinite(count), iv = r.interval;
+  if (r.freq === 'daily') {
+    let k = counted ? 0 : Math.max(0, Math.ceil((lo - s0) / iv));
+    if (!counted) n = k;
+    for (let g = 0; g < 100000; g++, k++) if (!take(s0 + k * iv)) break;
+  } else if (r.freq === 'weekly') {
+    const wd = weekday(start);
+    const offs = [...new Set(r.byDay.length ? r.byDay : [wd])].map(d => (d + 6) % 7).sort((a, b) => a - b);
+    const week0 = s0 - ((wd + 6) % 7);
+    let w = 0;
+    if (!counted) { w = Math.max(0, Math.floor((lo - week0) / 7) - 1); w -= w % iv; }
+    outer: for (let g = 0; g < 100000; g++, w += iv) {
+      for (const off of offs) { const dn = week0 + w * 7 + off; if (dn < s0) continue; if (!take(dn)) break outer; }
+    }
+  } else {
+    const [y, m, d] = start.split('-').map(Number);
+    for (let k = 0, g = 0; g < 100000; k += iv, g++) {
+      let yy = y + k, mm = m;
+      if (r.freq === 'monthly') { const t = y * 12 + (m - 1) + k; yy = Math.floor(t / 12); mm = t - yy * 12 + 1; }
+      const first = dayNum(`${yy}-${pad(mm)}-01`);
+      if (d > daysIn(yy, mm)) { if (first > end) break; continue; }
+      if (!take(first + d - 1)) break;
+    }
+  }
+  return out;
+}
+// Calendar colours: Kairos's own for the usual calendars, a steady pick from its palette for others.
+const PALETTE = ['#2f7cf6', '#0d9f9b', '#4c9a35', '#d69500', '#f06d1c', '#e3434b', '#c24fcf', '#6c55d1', '#64748b', '#98684b'];
+const KNOWN = { personal: '#2f7cf6', study: '#4c9a35', 'quantum hardware': '#0d9f9b', 'many-body physics': '#6c55d1', 'quantum mechanics 2': '#d69500', exams: '#e3434b', exam: '#e3434b' };
+function calColor(name) {
+  const k = name.toLowerCase();
+  if (KNOWN[k]) return KNOWN[k];
+  let h = 0;
+  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+const VIRTUAL = /^\s*(https?:\/\/|www\.)|\b(zoom|ms teams|teams meeting|google meet|meet\.google\.com|webex|online|virtual|discord|skype|jitsi|big ?blue ?button)\b/i;
+const cleanWhere = t => { const s = String(t || '').trim(); if (!s) return ''; if (VIRTUAL.test(s)) return 'Online'; return s.replace(/(https?:\/\/|www\.)\S+/gi, '').replace(/\s{2,}/g, ' ').trim() || 'Online'; };
+
+/** The shared calendar as dated items, from a week ago to four months ahead. Notes are not read. */
+function fromIcs(text, name) {
+  const cal = parseIcs(text);
+  if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('This is not a calendar file.');
+  const tz = cal.tz || cal.events.map(e => e.start && e.start.tz).find(Boolean) || 'Europe/Berlin';
+  const today = dayOf(Date.now(), tz);
+  const from = addDays(today, -PAST_DAYS), to = addDays(today, AHEAD_DAYS);
+  const cals = new Map();
+  const items = [];
+  for (const e of cal.events) {
+    if (!e.start || e.status === 'CANCELLED') continue;
+    const allDay = !e.start.time;
+    const s = inZone(e.start, tz);
+    let span = 0, len = 60;
+    if (allDay) {
+      const endDate = e.end && !e.end.time ? e.end.date : addDays(s.date, 1);
+      span = Math.max(0, diffDays(s.date, endDate) - 1);
+    } else {
+      const en = e.end && e.end.time ? inZone(e.end, tz) : null;
+      len = en ? Math.max(0, diffDays(s.date, en.date) * 1440 + toMin(en.time) - toMin(s.time)) : isoDur(e.duration);
+      span = Math.max(0, Math.floor((toMin(s.time) + Math.max(len, 1) - 1) / 1440));
+    }
+    const r = e.rule ? { ...e.rule, untilDate: e.rule.until ? (e.rule.until.time ? inZone(e.rule.until, tz).date : e.rule.until.date) : null } : null;
+    const ex = new Set(e.exdates.map(x => (x.time ? inZone(x, tz).date : x.date)));
+    const cname = e.cat || '';
+    if (!cals.has(cname)) cals.set(cname, { name: cname, color: calColor(cname || 'kairos') });
+    const c = cals.get(cname);
+    // Kairos gives exams (and only exams) an extra alert the day before; tasks come as "transparent" events
+    const exam = e.transp !== 'TRANSPARENT' && (e.alarms.includes('-P1D') || /^exams?$/i.test(cname));
+    for (const d of occurrences(s.date, span, r, ex, from, to)) {
+      let start, end;
+      if (allDay) { start = zonedToUtc(d, '00:00', tz); end = zonedToUtc(addDays(d, span + 1), '00:00', tz); }
+      else {
+        start = zonedToUtc(d, s.time, tz);
+        const endMin = toMin(s.time) + len;
+        end = zonedToUtc(addDays(d, Math.floor(endMin / 1440)), fromMin(endMin % 1440), tz);
+        if (end <= start) end = start + 30 * 60000;
+      }
+      items.push({ title: e.title || '(no title)', d, e: allDay ? addDays(d, span) : d, allDay, start, end, cal: c, color: c.color, busy: false, exam, where: cleanWhere(e.location), place: '', ll: null });
+    }
+  }
+  items.sort((a, b) => a.start - b.start || (b.allDay - a.allDay) || a.end - b.end);
+  return { name, tz, items, range: [from, to], day: today };
+}
+
+// ---------------------------------------------------------------- places for the map
+// TUM rooms and buildings Kairos knows (from NavigaTUM, Oct 2026); everything else is looked up
+// with NavigaTUM (TUM rooms) or OpenStreetMap, at most one address a second, and remembered.
+const TUM_ROOMS = {
+  '5101.EG.501': [48.267355, 11.675380, 'Rudolf-Mößbauer-Hörsaal'], '5101.EG.502': [48.267340, 11.675917, 'Physik Hörsaal 2'],
+  '5101.EG.503': [48.267236, 11.675865, 'Physik Hörsaal 3'], '5101.01.343': [48.267200, 11.676214, 'Handbibliothek Theorie'],
+  '5115.EG.001': [48.268291, 11.676534, 'Seminarraum 0.001'], '5117.EG.103': [48.267994, 11.676297, 'Besprechung 2.103'],
+  '5416.01.003': [48.267280, 11.669550, 'Hörsaal 2 "Interims II"'],
+};
+const TUM_BUILDINGS = {
+  '5101': [48.267221, 11.675895, 'Physik I'], '5112': [48.268695, 11.675805, 'Walter-Schottky-Institut'], '5115': [48.268454, 11.676693, 'ZNN'],
+  '5117': [48.267713, 11.676629, 'Paula-Hahn-Weinheimer-Str. 1'], '5128': [48.269051, 11.677594, 'Zentrum für Quantum Engineering'],
+  '5140': [48.267038, 11.677120, 'Physik I Container'], '5304': [48.267990, 11.672160, 'Mensa Garching'], '5416': [48.267280, 11.669550, 'Interimshörsäle II'],
+  '5606': [48.262147, 11.668633, 'Mathematik/Informatik'],
+};
+const PLACES_KEY = 'kairos-view:places';
+const MISS_MS = 3 * 86400000;
+let places = (() => { try { return JSON.parse(localStorage.getItem(PLACES_KEY) || '{}'); } catch { return {}; } })();
+const savePlaces = () => { try { localStorage.setItem(PLACES_KEY, JSON.stringify(places)); } catch { /* full */ } };
+const placeKey = t => String(t || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.,;]+$/, '').trim();
+const tumCode = t => { const m = String(t || '').match(/\b(\d{4})\.([A-Za-z0-9]{1,3})\.(\d{2,4}[A-Za-z]?)\b/); return m ? { room: `${m[1]}.${m[2].toUpperCase()}.${m[3].toUpperCase()}`, building: m[1] } : null; };
+const looksTum = t => /(^|[^\p{L}])(tum|hörsaal|horsaal|hs ?\d+|seminarraum|tutorraum|besprechung\S*|interims\S*|physik\S*|mensa|wsi|garching)(?![\p{L}])/iu.test(String(t || ''));
+/** Coordinates without asking anyone: remembered, typed in, or a known TUM room. approx = only the building. */
+function placeNow(text) {
+  const t = String(text || '');
+  if (!t || t === 'Online' || t === 'Home' || VIRTUAL.test(t)) return null;
+  const c = places[placeKey(t)];
+  if (c && c.lat != null) return c;
+  const m = t.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+  if (m) return { lat: +m[1], lng: +m[2], label: '' };
+  const code = tumCode(t);
+  if (code && TUM_ROOMS[code.room]) { const r = TUM_ROOMS[code.room]; return { lat: r[0], lng: r[1], label: r[2] }; }
+  if (code && TUM_BUILDINGS[code.building]) { const r = TUM_BUILDINGS[code.building]; return { lat: r[0], lng: r[1], label: r[2], approx: true }; }
+  return null;
+}
+const needsLookup = text => {
+  const t = String(text || '');
+  if (!t || t === 'Online' || t === 'Home' || VIRTUAL.test(t)) return false;
+  const c = places[placeKey(t)];
+  if (c) return (c.lat == null || c.approx) && Date.now() - (c.miss || 0) > MISS_MS;
+  const p = placeNow(t);
+  return !p || !!p.approx;
+};
+let nextNom = 0;
+const nomSlot = () => { const wait = Math.max(0, nextNom - Date.now()); nextNom = Math.max(Date.now(), nextNom) + 1100; return new Promise(r => setTimeout(r, wait)); };
+async function navLocation(id) {
+  const r = await fetch(`https://nav.tum.de/api/locations/${encodeURIComponent(id)}`);
+  if (!r.ok) return null;
+  const j = await r.json();
+  if (!j.coords) return null;
+  return { lat: +j.coords.lat, lng: +j.coords.lon, label: String(j.name || '').replace(/^\d{4}\.\S+ \((.*)\)$/, '$1'), approx: j.coords.accuracy === 'building' };
+}
+async function lookupPlace(text) {
+  const q = String(text).replace(/\s+/g, ' ').trim();
+  const code = tumCode(q);
+  if (code) {
+    // a TUM room code is not a street address: NavigaTUM or the building, never the address search
+    const hit = await navLocation(code.room).catch(() => null);
+    if (hit) return hit;
+    const b = TUM_BUILDINGS[code.building];
+    if (b) return { lat: b[0], lng: b[1], label: b[2], approx: true };
+  }
+  if (looksTum(q)) {
+    const r = await fetch(`https://nav.tum.de/api/search?q=${encodeURIComponent(q.replace(/\(([^)]*)\)/g, ' $1 '))}&limit_all=3`).catch(() => null);
+    if (r && r.ok) { const e = ((await r.json()).sections || []).flatMap(x => x.entries || [])[0]; if (e) { const hit = await navLocation(e.id).catch(() => null); if (hit) return hit; } }
+  }
+  const nom = async query => {
+    await nomSlot();
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q=${encodeURIComponent(query)}&viewbox=11.2,48.4,12.0,47.9`);
+    if (!r.ok) throw new Error(`OpenStreetMap ${r.status}`);
+    const x = (await r.json())[0];
+    return x ? { lat: +x.lat, lng: +x.lon, label: x.name || String(x.display_name || '').split(',')[0] } : null;
+  };
+  const simple = q.replace(/\([^)]*\)/g, ' ').replace(/^[\d.]+,\s*/, '').replace(/\s+/g, ' ').trim();
+  return (await nom(q)) || (simple && simple !== q ? await nom(simple) : null);
+}
+let looking = null;
+/** Looks up the places a day needs (one after another), then calls done if anything new was found. */
+function lookupDay(list, done) {
+  const todo = [...new Set(list.map(i => i.where).filter(needsLookup))];
+  if (!todo.length || looking) return;
+  looking = (async () => {
+    let found = false;
+    for (const t of todo) {
+      try {
+        const p = await lookupPlace(t);
+        places[placeKey(t)] = p ? { lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5, label: p.label || '', ...(p.approx ? { approx: true, miss: Date.now() } : {}) } : { lat: null, miss: Date.now() };
+        if (p && !p.approx) found = true;
+        savePlaces();
+      } catch { break; /* offline or refused: try again next time */ }
+    }
+    looking = null;
+    if (found) done();
+  })();
+}
+
+// ---------------------------------------------------------------- state
+const target = readTarget();
+const store = (() => { try { const s = window.localStorage; s.setItem('kairos-view:t', '1'); s.removeItem('kairos-view:t'); return s; } catch { return null; } })();
+const saved = (() => { try { return JSON.parse(store?.getItem('kairos-view:prefs') || '{}'); } catch { return {}; } })();
+const S = {
+  data: null, rawText: '', fetchedAt: 0, syncedAt: 0, error: '', offline: false, loading: false,
+  view: ['list', 'week', 'map'].includes(saved.view) ? saved.view : 'list',
+  zone: saved.zone === 'local' ? 'local' : 'owner',
+  days: 14, past: false, weekOf: null, mapDay: null,
+};
+const savePrefs = () => { try { store?.setItem('kairos-view:prefs', JSON.stringify({ view: S.view, zone: S.zone })); } catch { /* full */ } };
+const localZone = validZone(Intl.DateTimeFormat().resolvedOptions().timeZone) || '';
+const zoneName = () => (S.zone === 'local' || !S.data ? localZone : S.data.tz);
+const todayZ = () => dayOf(Date.now(), zoneName());
+
+/** "#github-name/gistId/Name", or a pasted calendar link after #. */
+function parseTarget(raw) {
+  const s = String(raw || '').trim();
+  const url = s.match(/gist\.(?:githubusercontent\.)?(?:github\.)?com\/([A-Za-z0-9-]{1,39})\/([0-9a-f]{20,40}|\d{4,12})/i);
+  if (url) return { owner: url[1], id: url[2], name: '' };
+  const m = s.match(/^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([0-9a-f]{20,40}|\d{4,12})(?:\/(.*))?$/i);
+  if (!m) return null;
+  let name = '';
+  try { name = decodeURIComponent(m[3] || '').trim().slice(0, 40); } catch { name = ''; }
+  return { owner: m[1], id: m[2], name };
+}
+function readTarget() {
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  return parseTarget(h) || parseTarget(CONFIG.share);
+}
+
+// ---------------------------------------------------------------- data
+async function fetchCal(t) {
+  // 1. GitHub's API: always the newest copy. Without a token it allows 60 requests an hour per visitor.
+  try {
+    const r = await fetch(`https://api.github.com/gists/${encodeURIComponent(t.id)}`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (r.status === 404) return { gone: true };
+    if (r.ok) {
+      const g = await r.json();
+      const f = (g.files && (g.files['kairos.ics'] || Object.values(g.files).find(x => /\.ics$/i.test(x.filename || '')))) || null;
+      if (!f) return { gone: true };
+      const text = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+      return { text, syncedAt: Date.parse(g.updated_at) || 0 };
+    }
+  } catch { /* fall back to the raw file */ }
+  // 2. The raw file: no hourly limit, but GitHub may keep it for up to 5 minutes.
+  const r = await fetch(`https://gist.githubusercontent.com/${encodeURIComponent(t.owner)}/${encodeURIComponent(t.id)}/raw/kairos.ics?v=${Math.floor(Date.now() / 60000)}`);
+  if (r.status === 404) return { gone: true };
+  if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+  return { text: await r.text(), syncedAt: 0 };
+}
+
+const ownerName = () => (target && target.name) || String(CONFIG.name || '').trim().slice(0, 40);
+
+const cacheKey = () => `kairos-view:${target.id}`;
+function loadCached() {
+  try {
+    const c = JSON.parse(store?.getItem(cacheKey()) || 'null');
+    if (c && c.text) { S.data = fromIcs(c.text, ownerName()); S.rawText = c.text; S.fetchedAt = c.fetchedAt || 0; S.syncedAt = c.syncedAt || 0; }
+  } catch { /* ignore a broken cache */ }
+}
+
+async function refresh({ quiet = false } = {}) {
+  if (!target || S.loading) return;
+  S.loading = true;
+  $('#refresh').classList.add('spin');
+  let same = false;
+  try {
+    const res = await fetchCal(target);
+    if (res.gone) { S.data = null; S.error = 'gone'; S.rawText = ''; try { store?.removeItem(cacheKey()); } catch { /* */ } }
+    else {
+      same = !!S.data && res.text === S.rawText && S.data.day === dayOf(Date.now(), S.data.tz);
+      S.data = same ? S.data : fromIcs(res.text, ownerName());
+      S.rawText = res.text;
+      S.fetchedAt = Date.now();
+      S.syncedAt = res.syncedAt || S.syncedAt || 0;
+      S.error = ''; S.offline = false;
+      try { store?.setItem(cacheKey(), JSON.stringify({ text: res.text, fetchedAt: S.fetchedAt, syncedAt: S.syncedAt })); } catch { /* full */ }
+    }
+  } catch (e) {
+    if (S.data) S.offline = true;
+    else S.error = /not a calendar/i.test(String(e && e.message)) ? 'bad' : 'network';
+    if (!quiet) console.warn(e);
+  } finally {
+    S.loading = false;
+    $('#refresh').classList.remove('spin');
+    // nothing new on the map page: keep where the visitor panned to
+    if (same && S.view === 'map') header(); else render();
+  }
+}
+
+// ---------------------------------------------------------------- views
+function header() {
+  const d = S.data;
+  const name = (d && d.name) || ownerName();
+  document.title = name ? `${name}’s timeline` : 'Timeline';
+  $('#title').textContent = name ? `${name}’s timeline` : 'Timeline';
+  $('#av').textContent = name ? name.trim().charAt(0).toUpperCase() : 'K';
+  let sub = '';
+  if (!target) sub = 'Kairos · view-only page';
+  else if (d) sub = `${S.syncedAt ? `Updated ${ago(S.syncedAt)}` : 'View only'}${S.offline ? ' · offline' : ''}`;
+  else if (S.error) sub = 'View only';
+  $('#sub').textContent = sub || 'Loading…';
+}
+
+function nowCard() {
+  const d = S.data, now = Date.now(), z = zoneName();
+  const timed = d.items.filter(i => !i.allDay);
+  const cur = timed.filter(i => i.start <= now && i.end > now).sort((a, b) => b.start - a.start)[0];
+  const next = timed.find(i => i.start > now);
+  const who = d.name || 'They';
+  let html;
+  if (cur) {
+    const p = Math.min(100, Math.max(0, ((now - cur.start) / (cur.end - cur.start)) * 100));
+    const title = cur.busy ? 'Busy' : cur.title;
+    const place = cur.busy ? '' : cur.place || cur.where;
+    html = `<section class="card now busy" style="--c:${cur.color}" aria-live="polite">
+      <span class="lbl"><i></i>Right now</span>
+      <h2>${esc(title)}${cur.exam ? '<span class="pill ex">Exam</span>' : ''}</h2>
+      <p>Until ${hm(cur.end, z)} · ${dur(cur.end - now)} left${place ? ` · ${esc(place)}` : ''}</p>
+      <div class="bar" aria-hidden="true"><b style="width:${p.toFixed(1)}%"></b></div>
+      ${next && next.start - cur.end < 6 * 3600000 ? `<p>Then ${hm(next.start, z)}: ${esc(next.busy ? 'Busy' : next.title)}</p>` : ''}</section>`;
+  } else if (next) {
+    const sameDay = dayOf(next.start, z) === todayZ();
+    const when = sameDay ? `at ${hm(next.start, z)}` : `${relDay(dayOf(next.start, z))} at ${hm(next.start, z)}`;
+    const place = next.busy ? '' : next.place || next.where;
+    html = `<section class="card now" aria-live="polite">
+      <span class="lbl"><i></i>${sameDay ? `Free for ${dur(next.start - now)}` : 'Free for the rest of today'}</span>
+      <h2>Next: ${esc(next.busy ? 'Busy' : next.title)}</h2>
+      <p>${esc(when)}${sameDay ? '' : ` · in ${dur(next.start - now)}`}${place ? ` · ${esc(place)}` : ''}</p></section>`;
+  } else {
+    html = `<section class="card now" aria-live="polite"><span class="lbl"><i></i>Free</span><h2>Nothing planned</h2><p>${esc(who)} has nothing on the shared calendar for now.</p></section>`;
+  }
+  const t = d.tz !== localZone ? `<p class="clock">It’s ${hm(now, d.tz)} for ${esc(d.name || 'them')} (${esc(city(d.tz))} time)${localZone ? ` and ${hm(now, localZone)} for you` : ''}.</p>` : '';
+  const exams = d.items.filter(i => i.exam && i.end > now).slice(0, 6);
+  const ex = exams.length ? `<div class="exams" aria-label="Exams">${exams.map(x => {
+    const n = diffDays(todayZ(), dayOf(x.start, z));
+    return `<div class="exam" style="--c:${x.color}"><b>${n <= 0 ? 'Today' : n}</b><span>${n > 0 ? `day${n === 1 ? '' : 's'} to ` : ''}${esc(x.title)}<small>${esc(dayLabel(dayOf(x.start, z)))}${x.allDay ? '' : ` · ${hm(x.start, z)}`}</small></span></div>`;
+  }).join('')}</div>` : '';
+  return html + t + ex;
+}
+
+function relDay(day) {
+  const n = diffDays(todayZ(), day);
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  if (n === -1) return 'yesterday';
+  return dayLabel(day);
+}
+
+/** Items on one day (in the chosen time zone); all-day items keep their own dates. */
+function itemsOn(day) {
+  const z = zoneName();
+  return S.data.items.filter(i => (i.allDay ? i.d <= day && i.e >= day : dayOf(i.start, z) === day || (dayOf(i.start, z) < day && dayOf(i.end - 1, z) >= day)));
+}
+
+function rowHtml(i, day) {
+  const z = zoneName(), now = Date.now();
+  const sd = dayOf(i.start, z), ed = dayOf(i.end - 1, z);
+  let tm;
+  if (i.allDay) tm = 'All day';
+  else if (sd === day && ed === day) tm = `${hm(i.start, z)}<small>${hm(i.end, z)}</small>`;
+  else if (sd === day) tm = `${hm(i.start, z)}<small>→ ${esc(dayLabel(ed, { day: 'numeric', month: 'short' }))}</small>`;
+  else tm = `<small>until</small>${ed === day ? hm(i.end, z) : '…'}`;
+  const on = !i.allDay && i.start <= now && i.end > now;
+  const past = i.end <= now;
+  const place = i.busy ? '' : i.where || i.place;
+  return `<li class="row${on ? ' on' : ''}${past ? ' past' : ''}${i.busy ? ' busy' : ''}" style="--c:${i.color}">
+    <div class="tm">${tm}</div><i class="cb" aria-hidden="true"></i>
+    <div><div class="t">${esc(i.busy ? 'Busy' : i.title)}${on ? '<span class="pill live">Now</span>' : ''}${i.exam ? '<span class="pill ex">Exam</span>' : ''}</div>${place ? `<div class="w">${ICON.pin}${esc(place)}</div>` : ''}</div></li>`;
+}
+
+function listView() {
+  const today = todayZ();
+  const last = S.data.range ? S.data.range[1] : addDays(today, 120);
+  const first = S.past ? addDays(today, -7) : today;
+  const end = addDays(today, S.days - 1) < last ? addDays(today, S.days - 1) : last;
+  let html = S.past ? '' : `<button type="button" class="past-toggle" data-act="past">Show the past week</button>`;
+  for (let day = first; day <= end; day = addDays(day, 1)) {
+    const list = itemsOn(day);
+    const label = day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : day === addDays(today, -1) ? 'Yesterday' : dayLabel(day, { weekday: 'long' });
+    html += `<section class="day${day === today ? ' today' : ''}"><h3>${esc(label)} <small>${esc(dayLabel(day, { day: 'numeric', month: 'long' }))}</small></h3>
+      <ul class="rows">${list.length ? list.map(i => rowHtml(i, day)).join('') : `<li class="empty">${day === today ? 'Nothing planned today.' : 'Nothing planned.'}</li>`}</ul></section>`;
+  }
+  if (end < last) html += `<button type="button" class="more" data-act="more">Show two more weeks</button>`;
+  return html;
+}
+
+function startOfWeek(day) { const w = weekday(day); return addDays(day, -((w + 6) % 7)); }
+
+function weekView() {
+  const z = zoneName(), today = todayZ(), now = Date.now();
+  const ws = S.weekOf || startOfWeek(today);
+  const days = Array.from({ length: 7 }, (_, k) => addDays(ws, k));
+  const timed = days.map(d => itemsOn(d).filter(i => !i.allDay));
+  const allDay = days.map(d => itemsOn(d).filter(i => i.allDay));
+  let lo = 8 * 60, hi = 19 * 60;
+  timed.forEach((list, k) => list.forEach(i => {
+    const s = dayOf(i.start, z) < days[k] ? 0 : minOfDay(i.start, z);
+    const e = dayOf(i.end - 1, z) > days[k] ? 1440 : minOfDay(i.end, z) || 1440;
+    lo = Math.min(lo, s); hi = Math.max(hi, e);
+  }));
+  const h0 = Math.max(0, Math.floor(lo / 60)), h1 = Math.min(24, Math.ceil(hi / 60));
+  const HH = 46, px = m => ((m - h0 * 60) * HH) / 60;
+  const height = (h1 - h0) * HH;
+  const label = `${dayLabel(days[0], { day: 'numeric', month: 'short' })} – ${dayLabel(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const axis = Array.from({ length: h1 - h0 }, (_, k) => k ? `<span style="top:${k * HH}px">${pad(h0 + k)}:00</span>` : '').join('');
+  const cols = days.map((d, k) => {
+    // simple lanes for overlapping blocks
+    const segs = timed[k].map(i => ({ i, s: dayOf(i.start, z) < d ? 0 : minOfDay(i.start, z), e: dayOf(i.end - 1, z) > d ? 1440 : (minOfDay(i.end, z) || 1440) })).sort((a, b) => a.s - b.s || b.e - a.e);
+    const lanes = [];
+    for (const g of segs) { let l = lanes.findIndex(end => end <= g.s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = g.e; g.l = l; }
+    for (const g of segs) g.n = Math.max(1, ...segs.filter(o => o.s < g.e && o.e > g.s).map(o => o.l + 1));
+    const blocks = segs.map(g => {
+      const top = px(g.s), h = Math.max(20, px(g.e) - px(g.s) - 2);
+      const w = 100 / g.n;
+      const idx = S.data.items.indexOf(g.i);
+      return `<button type="button" class="blk${g.i.busy ? ' busy' : ''}${g.i.end <= now ? ' past' : ''}" data-item="${idx}" style="--c:${g.i.color};top:${top + 1}px;height:${h}px;left:calc(${(g.l * w).toFixed(3)}% + 2px);width:calc(${w.toFixed(3)}% - 5px)">
+        <b>${esc(g.i.busy ? 'Busy' : g.i.title)}</b>${h > 34 ? `<small>${hm(g.i.start, z)}–${hm(g.i.end, z)}</small>` : ''}${h > 52 && !g.i.busy && (g.i.place || g.i.where) ? `<small>${esc(g.i.place || g.i.where)}</small>` : ''}</button>`;
+    }).join('');
+    const nowLine = d === today && minOfDay(now, z) >= h0 * 60 && minOfDay(now, z) <= h1 * 60 ? `<div class="wk-now" style="top:${px(minOfDay(now, z))}px"></div>` : '';
+    return `<div class="wk-col${d === today ? ' today' : ''}" style="height:${height}px;--hh:${HH}px;background-position:0 0">${blocks}${nowLine}</div>`;
+  }).join('');
+  const hasAllDay = allDay.some(l => l.length);
+  const ad = hasAllDay ? `<div class="allday"><div>all day</div>${allDay.map(l => `<div>${l.map(i => `<button type="button" class="chip" data-item="${S.data.items.indexOf(i)}" style="--c:${i.color}">${esc(i.busy ? 'Busy' : i.title)}</button>`).join('')}</div>`).join('')}</div>` : '';
+  const heads = days.map(d => `<div class="wk-hd${d === today ? ' today' : ''}">${esc(dayLabel(d, { weekday: 'short' }))}<b>${+d.slice(8)}</b></div>`).join('');
+  return `<div class="nav"><button type="button" class="ib" data-act="wk-prev" aria-label="Previous week">${ICON.prev}</button><button type="button" class="ib" data-act="wk-next" aria-label="Next week">${ICON.next}</button><h3>${esc(label)}</h3>${ws !== startOfWeek(today) ? '<button type="button" class="txt" data-act="wk-today">This week</button>' : ''}</div>
+    <div class="wk" id="wk"><div class="wk-in"><div class="wk-hd"></div>${heads}</div>${ad}<div class="wk-in"><div class="wk-ax" style="height:${height}px">${axis}</div>${cols}</div></div>`;
+}
+
+// ---- map
+let L = null, map = null, layer = null, pinOf = [], llOf = [];
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  const tryLoad = (css, js) => new Promise((ok, fail) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = js; s.onload = () => (window.L ? ok(window.L) : fail()); s.onerror = () => { l.remove(); s.remove(); fail(); };
+    document.head.appendChild(s);
+  });
+  return tryLoad('vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js')
+    .catch(() => tryLoad('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'));
+}
+
+function mapStops(day) {
+  return itemsOn(day).filter(i => !i.allDay && !i.busy);
+}
+
+function mapView() {
+  const today = todayZ();
+  const day = S.mapDay || today;
+  const stops = mapStops(day);
+  const z = zoneName(), now = Date.now();
+  let n = 0;
+  const pending = stops.some(i => !placeNow(i.where) && needsLookup(i.where));
+  const list = stops.map(i => {
+    const p = placeNow(i.where);
+    const num = p ? ++n : 0;
+    const note = num || !i.where || i.where === 'Online' ? '' : needsLookup(i.where) ? ' (finding it…)' : ' (not on the map)';
+    return `<li class="${i.end <= now ? 'past' : ''}" style="--c:${i.color}"><button type="button" data-stop="${num}"><span class="n${num ? '' : ' off'}">${num || '–'}</span><span><span class="t">${esc(i.title)}</span>${i.where ? `<br><span class="w">${esc(i.where)}${note}</span>` : ''}</span><span class="tm">${hm(i.start, z)}<br><small style="color:var(--muted)">${hm(i.end, z)}</small></span></button></li>`;
+  }).join('');
+  const label = day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : dayLabel(day, { weekday: 'long', day: 'numeric', month: 'short' });
+  return `<div class="nav"><button type="button" class="ib" data-act="map-prev" aria-label="Previous day">${ICON.prev}</button><button type="button" class="ib" data-act="map-next" aria-label="Next day">${ICON.next}</button><h3>${esc(label)}</h3>${day !== today ? '<button type="button" class="txt" data-act="map-today">Today</button>' : ''}</div>
+    <div class="card map-card">${n ? '<div id="map" role="region" aria-label="Map of the day"></div>' : `<div class="map-note">${pending ? 'Finding the places on the map…' : stops.length ? 'None of this day’s places can be shown on the map.' : 'Nothing with a place on this day.'}</div>`}
+    ${stops.length ? `<ol class="stops">${list}</ol>` : ''}</div>`;
+}
+
+async function drawMap() {
+  const el = document.getElementById('map');
+  if (map) { map.remove(); map = null; }
+  if (!el) return;
+  const day = S.mapDay || todayZ();
+  const stops = mapStops(day).map(i => ({ ...i, pl: placeNow(i.where) })).filter(i => i.pl).map(i => ({ ...i, ll: [i.pl.lat, i.pl.lng], place: i.pl.label || '' }));
+  try { L = await loadLeaflet(); } catch { el.outerHTML = '<div class="map-note">The map could not be loaded.</div>'; return; }
+  if (!document.body.contains(el)) return;
+  map = L.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
+  const carto = String(CONFIG.cartoKey || '').trim();
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  if (carto) L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${dark ? 'dark_all' : 'voyager'}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(carto)}`, { maxZoom: 20, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(map);
+  else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  if (carto && dark) el.querySelector('.leaflet-tile-pane')?.style.setProperty('filter', 'none');
+  layer = L.layerGroup().addTo(map);
+  const now = Date.now(), z = zoneName();
+  const pts = stops.map(i => i.ll);
+  if (pts.length > 1) L.polyline(pts, { color: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f0532d', weight: 3, opacity: .75, dashArray: '6 8' }).addTo(layer);
+  if (pts.length === 1) map.setView(pts[0], 16); else map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 17 });
+  // pins that would overlap at this zoom share one pin ("1 · 2 · 4"); regrouped when zooming
+  const pins = L.layerGroup().addTo(map);
+  llOf = stops.map(i => i.ll);
+  const drawPins = () => {
+    pins.clearLayers();
+    pinOf = [];
+    const groups = [];
+    stops.forEach((i, k) => {
+      const pt = map.latLngToLayerPoint(i.ll);
+      const g = groups.find(x => x.pt.distanceTo(pt) < 34);
+      if (g) g.list.push([k + 1, i]); else groups.push({ pt, ll: i.ll, list: [[k + 1, i]] });
+    });
+    for (const g of groups) {
+      const cur = g.list.find(([, i]) => i.start <= now && i.end > now);
+      const icon = L.divIcon({ className: '', html: `<div class="pin${cur ? ' now' : ''}" style="--c:${(cur || g.list[0])[1].color}">${g.list.map(([n]) => n).join(' · ')}</div>`, iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -40] });
+      const m = L.marker(g.ll, { icon, title: g.list.map(([, i]) => i.title).join(', '), keyboard: true }).addTo(pins)
+        .bindPopup(g.list.map(([n, i]) => `<b>${n}. ${esc(i.title)}</b><br>${hm(i.start, z)}–${hm(i.end, z)}${i.place || i.where ? ` · ${esc(i.place || i.where)}` : ''}`).join('<br>'));
+      for (const [n] of g.list) pinOf[n] = m;
+    }
+  };
+  drawPins();
+  map.on('zoomend', drawPins);
+}
+
+// ---------------------------------------------------------------- render
+function render() {
+  header();
+  const main = $('#main');
+  if (!target) { main.innerHTML = setupView(); return; }
+  if (!S.data) {
+    if (S.error === 'gone') main.innerHTML = `<div class="card state"><h2>Not shared any more</h2><p>This calendar has stopped being shared, or the link is not complete.</p></div>`;
+    else if (S.error === 'bad') main.innerHTML = `<div class="card state"><h2>That link isn’t a calendar</h2><p>Ask for the link again. It should come from Kairos’s Apple Calendar settings.</p></div>`;
+    else if (S.error === 'network') main.innerHTML = `<div class="card state"><h2>Can’t load the calendar</h2><p>Check the internet connection and try again.</p><p style="margin-top:14px"><button type="button" class="more" data-act="retry" style="width:auto;display:inline-block;padding:10px 18px">Try again</button></p></div>`;
+    else main.innerHTML = '<div class="skel"></div>';
+    return;
+  }
+  const keepScroll = S.view === 'week' ? document.getElementById('wk')?.scrollLeft : null;
+  const tabs = [['list', 'Timeline', ICON.list], ['week', 'Week', ICON.week], ['map', 'Map', ICON.map]];
+  const zoneSel = S.data.tz !== localZone && localZone ? `<label class="zone">Times in <select data-act="zone" aria-label="Time zone"><option value="owner"${S.zone === 'owner' ? ' selected' : ''}>${esc(city(S.data.tz))} (${esc(S.data.name || 'theirs')})</option><option value="local"${S.zone === 'local' ? ' selected' : ''}>${esc(city(localZone))} (yours)</option></select></label>` : '';
+  main.innerHTML = `${nowCard()}${S.offline ? `<p class="notice">Offline: showing the calendar as it was ${esc(ago(S.fetchedAt))}.</p>` : ''}
+    <div class="bar-row"><div class="tabs" role="tablist">${tabs.map(([k, l, ic]) => `<button type="button" role="tab" aria-selected="${S.view === k}" data-view="${k}">${ic}${l}</button>`).join('')}</div>${zoneSel}</div>
+    <div id="view">${S.view === 'week' ? weekView() : S.view === 'map' ? mapView() : listView()}</div>`;
+  if (S.view === 'map') {
+    drawMap();
+    const day = S.mapDay || todayZ();
+    lookupDay(mapStops(day), () => { if (S.view === 'map' && (S.mapDay || todayZ()) === day) render(); });
+  }
+  if (S.view === 'week') {
+    const wk = document.getElementById('wk');
+    if (keepScroll != null) wk.scrollLeft = keepScroll;
+    else { const t = wk.querySelector('.wk-hd.today'); if (t && wk.scrollWidth > wk.clientWidth) wk.scrollLeft = Math.max(0, t.offsetLeft - 50); }
+  }
+}
+
+function setupView() {
+  return `<div class="card setup">
+    <h2>Share your Kairos calendar</h2>
+    <p>Did someone send you a link? Open that link instead. It tells this page which calendar to show.</p>
+    <ol>
+      <li>In Kairos, open <b>Settings → Apple Calendar</b> and tick the calendars to share.</li>
+      <li>Tap <b>Get my calendar link</b>, then <b>Copy link</b>.</li>
+      <li>Paste it here and make your share link.</li>
+    </ol>
+    <label>Calendar link<input id="su-link" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://gist.githubusercontent.com/…/raw/kairos.ics"></label>
+    <label>Your name <small>(shown as “…’s timeline”, optional)</small><input id="su-name" maxlength="40" autocomplete="off" placeholder="Shital"></label>
+    <div class="btns"><button type="button" class="btn-p" data-act="make">Make share link</button></div>
+    <div class="out" id="su-out" aria-live="polite"></div>
+    <p class="hint">The page shows the titles, times and places of the calendars you ticked. It never shows notes, but notes (such as a Zoom passcode) are inside the shared file, so keep private calendars unticked. Anyone with the link can see it.</p>
+  </div>`;
+}
+
+async function makeLink() {
+  const out = $('#su-out');
+  const t = parseTarget($('#su-link').value);
+  if (!t) { out.innerHTML = '<p class="err-msg">That doesn’t look like the calendar link from Kairos. It starts with https://gist.githubusercontent.com/ or webcal://gist.githubusercontent.com/</p>'; return; }
+  const name = $('#su-name').value.trim().slice(0, 40);
+  const url = `${location.origin}${location.pathname}#${t.owner}/${t.id}${name ? `/${encodeURIComponent(name)}` : ''}`;
+  out.innerHTML = '<p class="hint">Checking the link…</p>';
+  let check = '';
+  try {
+    const res = await fetchCal(t);
+    if (res.gone) check = '<p class="err-msg">There is no calendar at that link (any more). Get the link again in Kairos.</p>';
+    else { const d = fromIcs(res.text, name); const up = d.items.filter(i => i.end > Date.now()).length; check = `<p class="ok-msg">Found your calendar: ${up} upcoming item${up === 1 ? '' : 's'}.</p>`; }
+  } catch { check = '<p class="hint">Couldn’t check it right now, but the link looks right.</p>'; }
+  out.innerHTML = `${check}<input readonly value="${esc(url)}" aria-label="Share link" id="su-url">
+    <div class="btns"><button type="button" class="btn-p" data-act="copy-link">Copy share link</button><a class="btn-s" href="${esc(url)}" target="_blank" rel="noopener">Open it</a></div>`;
+}
+
+function showItem(i) {
+  const z = zoneName();
+  const sd = dayOf(i.start, z), ed = dayOf(i.end - 1, z);
+  const when = i.allDay ? (i.d === i.e ? dayLabel(i.d, { weekday: 'long', day: 'numeric', month: 'long' }) : `${dayLabel(i.d)} – ${dayLabel(i.e)}`)
+    : `${dayLabel(sd, { weekday: 'long', day: 'numeric', month: 'long' })}, ${hm(i.start, z)}–${hm(i.end, z)}${ed !== sd ? ` (${dayLabel(ed)})` : ''}`;
+  $('#dlg-body').innerHTML = `<h3 style="--c:${i.color}"><i></i><span>${esc(i.busy ? 'Busy' : i.title)}</span></h3>
+    <p>${esc(when)}</p>${!i.busy && (i.place || i.where) ? `<p>${ICON.pin.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:4px"')}${esc(i.where || i.place)}</p>` : ''}
+    ${!i.busy && i.cal.name ? `<p>${esc(i.cal.name)}</p>` : ''}<button type="button" class="close" data-act="close">Close</button>`;
+  const dlg = $('#dlg');
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
+// ---------------------------------------------------------------- events
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-view],[data-act],[data-item],[data-stop]');
+  if (!t) return;
+  if (t.dataset.view) { S.view = t.dataset.view; savePrefs(); render(); return; }
+  if (t.dataset.item) { const i = S.data && S.data.items[+t.dataset.item]; if (i) showItem(i); return; }
+  if (t.dataset.stop) {
+    const n = +t.dataset.stop;
+    if (n && map && llOf[n - 1]) {
+      const zoom = Math.max(map.getZoom(), 17);
+      const open = () => { if (pinOf[n]) pinOf[n].openPopup(); };
+      if (zoom !== map.getZoom()) map.once('zoomend', () => setTimeout(open, 0)); else setTimeout(open, 300);
+      map.setView(llOf[n - 1], zoom);
+      document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return;
+  }
+  const a = t.dataset.act;
+  const today = todayZ();
+  if (a === 'make') { makeLink(); return; }
+  if (a === 'copy-link') {
+    const inp = $('#su-url');
+    (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(() => { t.textContent = 'Copied'; setTimeout(() => { t.textContent = 'Copy share link'; }, 1800); }, () => { inp.focus(); inp.select(); });
+    return;
+  }
+  if (a === 'more') { S.days += 14; render(); }
+  else if (a === 'past') { S.past = true; render(); }
+  else if (a === 'retry') refresh();
+  else if (a === 'close') { const dlg = $('#dlg'); if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
+  else if (a === 'wk-prev' || a === 'wk-next') { S.weekOf = addDays(S.weekOf || startOfWeek(today), a === 'wk-prev' ? -7 : 7); render(); }
+  else if (a === 'wk-today') { S.weekOf = null; render(); }
+  else if (a === 'map-prev' || a === 'map-next') { S.mapDay = addDays(S.mapDay || today, a === 'map-prev' ? -1 : 1); render(); }
+  else if (a === 'map-today') { S.mapDay = null; render(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-act="zone"]')) { S.zone = e.target.value === 'local' ? 'local' : 'owner'; savePrefs(); render(); }
+});
+$('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#refresh').addEventListener('click', () => refresh());
+window.addEventListener('hashchange', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.fetchedAt > 60000) refresh({ quiet: true }); });
+setInterval(() => { if (!document.hidden) refresh({ quiet: true }); }, REFRESH_MS);
+// keep "now", the red line and "x min ago" current between refreshes (not on the map, so it isn't reset)
+setInterval(() => {
+  if (!S.data || document.hidden) return;
+  if (S.rawText && S.data.day !== dayOf(Date.now(), S.data.tz)) { try { S.data = fromIcs(S.rawText, ownerName()); } catch { /* keep */ } }
+  if (S.view !== 'map' && !$('#dlg').open) render();
+}, 60000);
+
+if (target) loadCached();
+render();
+refresh();
+</script>
+</body>
+</html>
